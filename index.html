@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WildCrumb — Taste The Sky · Artisanal 3D Bakery</title>
+  <meta name="description" content="WildCrumb is an artisanal organic bakery crafted with 100% wild, high-altitude ingredients. Experience our interactive 3D freshly baked cookies.">
+  <meta name="keywords" content="WildCrumb, Taste The Sky, 3D bakery, artisanal cookies, organic cookies, chocolate chip cookie, Kris Anfalova, gourmet bakery">
+
+  <!-- Favicon -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23d97736'/%3E%3Ccircle cx='12' cy='12' r='2.5' fill='%23231c18'/%3E%3Ccircle cx='20' cy='13' r='2' fill='%23231c18'/%3E%3Ccircle cx='15' cy='19' r='3' fill='%23231c18'/%3E%3Ccircle cx='22' cy='19' r='1.5' fill='%23ffffff'/%3E%3C/svg%3E">
+
+  <!-- Google Fonts: Syne, Outfit, Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&family=Syne:wght@700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-wildcrumb">
+
+  <!-- ========================================================================
+       FIXED 3D COOKIE VIEWPORT — Visible Across ALL Sections as Background
+       ======================================================================== -->
+  <div class="hero-3d-viewport" id="hero-3d-viewport">
+    <canvas id="cookie-canvas" class="cookie-canvas"></canvas>
+
+    <!-- Interactive Glassmorphic Hotspots (Visible in Hero only) -->
+    <div class="cookie-hotspots-container" id="hotspots-container">
+      
+      <!-- Hotspot 1: Dark Cacao -->
+      <div class="hotspot-pin" id="hotspot-cacao" style="top: 32%; left: 36%;">
+        <button type="button" class="hotspot-beacon" aria-label="View Cacao details">
+          <span class="beacon-pulse"></span>
+          <span class="beacon-core">1</span>
+        </button>
+        <div class="hotspot-card glass-card">
+          <div class="card-tag">CORE INGREDIENT</div>
+          <h4 class="card-title">70% Single-Origin Cacao</h4>
+          <p class="card-desc">Arriba Nacional heirloom chocolate from cloud forests in Ecuador. Deep floral undertones with molten gooey pockets.</p>
+          <div class="card-meta">
+            <span class="meta-label">Origin: Ecuador</span>
+            <span class="meta-val">70% Dark</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hotspot 2: Alpine Butter -->
+      <div class="hotspot-pin" id="hotspot-butter" style="top: 44%; right: 30%;">
+        <button type="button" class="hotspot-beacon" aria-label="View Butter details">
+          <span class="beacon-pulse"></span>
+          <span class="beacon-core">2</span>
+        </button>
+        <div class="hotspot-card glass-card">
+          <div class="card-tag">ORGANIC DAIRY</div>
+          <h4 class="card-title">Grass-Fed Alpine Butter</h4>
+          <p class="card-desc">Slow-churned 84% butterfat cream from high-altitude summer pastures. Gives our crust its shatteringly crisp edges.</p>
+          <div class="card-meta">
+            <span class="meta-label">Altitude: 1,800m</span>
+            <span class="meta-val">84% Fat</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hotspot 3: Fleur de Sel -->
+      <div class="hotspot-pin" id="hotspot-salt" style="bottom: 30%; left: 46%;">
+        <button type="button" class="hotspot-beacon" aria-label="View Salt details">
+          <span class="beacon-pulse"></span>
+          <span class="beacon-core">3</span>
+        </button>
+        <div class="hotspot-card glass-card">
+          <div class="card-tag">FINISHING TOUCH</div>
+          <h4 class="card-title">Guérande Fleur de Sel</h4>
+          <p class="card-desc">Hand-harvested Atlantic sea salt pyramids. Balances caramel sweetness with a mineral crunch on every bite.</p>
+          <div class="card-meta">
+            <span class="meta-label">Brittany, France</span>
+            <span class="meta-val">Hand Raked</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- 3D Interactive Control Prompt -->
+    <div class="hero-3d-hint" id="hero-hint" aria-hidden="true">
+      <span class="mouse-drag-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+          <path d="M12 2a4 4 0 0 0-4 4v6a4 4 0 0 0 8 0V6a4 4 0 0 0-4-4Z"></path>
+          <path d="M12 6v3"></path>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
+        </svg>
+      </span>
+      <span class="hint-text">Scroll to explore · Move mouse to tilt cookie</span>
+    </div>
+  </div>
+
+  <!-- Interactive Custom Cursor Pointer Glow -->
+  <div id="cursor-follower" class="cursor-follower" aria-hidden="true"></div>
+
+  <!-- ==========================================================================
+       FLOATING ISLAND HEADER & NAVIGATION (Kris Anfalova Design)
+       ========================================================================== -->
+  <header class="wild-header" id="wild-header">
+    <div class="header-inner">
+      
+      <!-- Brand Logo -->
+      <a href="#hero" class="brand-logo" aria-label="WildCrumb Home">
+        <span class="logo-mark">W</span>
+        <div class="logo-text-group">
+          <span class="logo-name">WildCrumb</span>
+          <span class="logo-sub">BAKED BY NATURE</span>
+        </div>
+      </a>
+
+      <!-- Central Frosted Glass Pill Navigation Bar -->
+      <nav class="glass-pill-nav" aria-label="Main Navigation">
+        <a href="#hero" class="nav-item active">
+          <span class="nav-dot"></span>
+          <span class="nav-label"># Shop</span>
+        </a>
+        <a href="#collection" class="nav-item">
+          <span class="nav-label">Cookies</span>
+        </a>
+        <a href="#ingredients" class="nav-item">
+          <span class="nav-label">Ingredients</span>
+        </a>
+        <a href="#boxes" class="nav-item">
+          <span class="nav-label">Tasting Box</span>
+        </a>
+      </nav>
+
+      <!-- Right Action Icons & Cart Drawer Button -->
+      <div class="header-right-actions">
+        <!-- Sound Ambience Toggle -->
+        <button type="button" id="btn-sound-toggle" class="icon-circle-btn" aria-label="Toggle atmospheric sound" title="Atmospheric sound">
+          <svg class="icon-sound-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          </svg>
+          <svg class="icon-sound-off" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display: none;">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <line x1="23" y1="9" x2="17" y2="15"></line>
+            <line x1="17" y1="9" x2="23" y2="15"></line>
+          </svg>
+        </button>
+
+        <!-- Fresh Batch Badge -->
+        <div class="batch-status-pill">
+          <span class="status-pulse-green"></span>
+          <span class="batch-text">BATCH #84 READY</span>
+        </div>
+
+        <!-- Interactive Cart Trigger Pill -->
+        <button type="button" id="btn-cart-trigger" class="cart-pill-btn" aria-label="Open Cart Drawer">
+          <span class="cart-icon">🛒</span>
+          <span class="cart-label">Cart</span>
+          <span id="cart-counter" class="cart-count-badge">0</span>
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ==========================================================================
+         HERO SECTION: "TASTE THE SKY" (Dreamlike Landscape & Interactive 3D Cookie)
+         ========================================================================== -->
+    <!-- ==========================================================================
+         SCROLLYTELLING HERO STAGE: "TASTE THE SKY" -> "THE DIFFERENCE"
+         Pinned 3D Cookie Engine with 360-degree Y-axis Scroll Spin & Scene Morph
+         ========================================================================== -->
+    <div id="hero-scrolly-track" class="scrolly-hero-track">
+      <section id="hero" class="sticky-hero-stage">
+        
+        <!-- Atmospheric Dual Backdrops (Sky -> Alpine Flower Meadow) -->
+        <div class="hero-backdrop-container" aria-hidden="true">
+          <div class="backdrop-layer backdrop-sky" id="backdrop-sky">
+            <img src="assets/images/hero_mountain_sky.jpg" alt="Dreamlike mountain sky" class="hero-bg-img">
+          </div>
+          <div class="backdrop-layer backdrop-meadow" id="backdrop-meadow">
+            <img src="assets/images/meadow_backdrop.jpg" alt="Sunlit alpine flower meadow" class="hero-bg-img">
+          </div>
+          <div class="hero-clouds-drift"></div>
+          <div class="hero-sunbeam"></div>
+          <div class="hero-vignette-overlay"></div>
+        </div>
+
+        <!-- Scene 1 Typography: "Taste The Sky" (Individual letters scatter on scroll) -->
+        <div class="hero-scene-typography scene-1-typography" id="scene-1-text" aria-hidden="true">
+          <div class="hero-headline-wrapper">
+            <h1 class="hero-mega-text" id="scatter-title">
+              <span class="scatter-word word-taste" id="word-taste">
+                <span class="scatter-char" data-idx="0">T</span><span class="scatter-char" data-idx="1">a</span><span class="scatter-char" data-idx="2">s</span><span class="scatter-char" data-idx="3">t</span><span class="scatter-char" data-idx="4">e</span>
+              </span>
+              <span class="scatter-word word-the" id="word-the">
+                <span class="scatter-char" data-idx="5">T</span><span class="scatter-char" data-idx="6">h</span><span class="scatter-char" data-idx="7">e</span>
+              </span>
+              <span class="scatter-word word-sky" id="word-sky">
+                <span class="scatter-char" data-idx="8">S</span><span class="scatter-char" data-idx="9">k</span><span class="scatter-char" data-idx="10">y</span>
+              </span>
+            </h1>
+          </div>
+        </div>
+
+        <!-- Scene 2 Typography: "The Difference" (Rises up from bottom into view) -->
+        <div class="hero-scene-typography scene-2-typography" id="scene-2-text" aria-hidden="true">
+          <div class="hero-headline-wrapper">
+            <h2 class="difference-mega-text" id="difference-text">
+              The Difference
+            </h2>
+          </div>
+        </div>
+
+
+        <!-- Hero Bottom Action Bar -->
+        <div class="hero-bottom-actions" id="hero-actions">
+          <div class="container-wild">
+            <div class="hero-action-grid">
+              
+              <div class="hero-lead-box glass-capsule">
+                <p class="hero-lead-text">
+                  Organic gourmet cookies crafted for sky-high flavor. Hand-baked in small batches, shipped fresh to your door.
+                </p>
+              </div>
+
+              <div class="hero-cta-group">
+                <button type="button" id="btn-hero-order" class="btn-wild-primary btn-glow">
+                  <span>Order Fresh Batch — $24</span>
+                  <span class="btn-arrow">→</span>
+                </button>
+                <a href="#collection" class="btn-wild-secondary">
+                  <span>Explore 4 Flavors</span>
+                </a>
+              </div>
+
+              <div class="hero-floating-badge glass-capsule">
+                <span class="badge-star">★ 4.98</span>
+                <span class="badge-sub">Over 24,000 Boxes Shipped</span>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </div>
+
+    <!-- ==========================================================================
+         SECTION 2: PURE EARTH, HIGH ALTITUDE (The 4 Wild Ingredients)
+         ========================================================================== -->
+    <section id="ingredients" class="section-ingredients">
+      <div class="container-wild">
+        
+        <div class="section-header text-center">
+          <div class="eyebrow-pill">ORGANIC HARVEST MANIFESTO</div>
+          <h2 class="section-title">Pure Earth. High Altitude.</h2>
+          <p class="section-subtitle">
+            We source each component from regenerative family farms operating where the air is thin and the soil is untouched.
+          </p>
+        </div>
+
+        <div class="ingredients-grid">
+          
+          <!-- Ingredient 1: Dark Cacao -->
+          <div class="ingredient-card glass-card">
+            <div class="card-img-wrap">
+              <img src="assets/images/ingredient_cacao.jpg" alt="Single-Origin Ecuadorian Cacao" class="card-img" loading="lazy">
+              <div class="card-accent-badge">70% Cacao</div>
+            </div>
+            <div class="card-body">
+              <span class="ing-origin">CLOUD FOREST OF ARRIBA, ECUADOR</span>
+              <h3 class="ing-name">Single-Origin Wild Cacao</h3>
+              <p class="ing-desc">Fermented in cedar boxes and stone-ground for 72 hours. Rich with natural jasmine aromas and a velvety melt.</p>
+              <div class="flavor-pills">
+                <span class="pill">Floral Jasmine</span>
+                <span class="pill">Caramelized Molasses</span>
+                <span class="pill">Zero Soy Lecithin</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Ingredient 2: Alpine Butter -->
+          <div class="ingredient-card glass-card">
+            <div class="card-img-wrap card-img-butter">
+              <div class="card-graphic-bg bg-gold">
+                <span class="graphic-emoji">🧈</span>
+              </div>
+              <div class="card-accent-badge">84% Butterfat</div>
+            </div>
+            <div class="card-body">
+              <span class="ing-origin">SWISS VALAIS SUMMER MEADOWS</span>
+              <h3 class="ing-name">Grass-Fed Alpine Butter</h3>
+              <p class="ing-desc">Milk from Heritage Simmental cows grazing wild alpine clover, chamomile, and mountain thyme at 1,800m altitude.</p>
+              <div class="flavor-pills">
+                <span class="pill">Nutty Browned Aroma</span>
+                <span class="pill">High Omega-3</span>
+                <span class="pill">Cultured 24 Hours</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Ingredient 3: Fleur de Sel -->
+          <div class="ingredient-card glass-card">
+            <div class="card-img-wrap card-img-salt">
+              <div class="card-graphic-bg bg-blue">
+                <span class="graphic-emoji">🌊</span>
+              </div>
+              <div class="card-accent-badge">100% Solar</div>
+            </div>
+            <div class="card-body">
+              <span class="ing-origin">GUÉRANDE SALTPANS, BRITTANY</span>
+              <h3 class="ing-name">Hand-Raked Fleur de Sel</h3>
+              <p class="ing-desc">Delicate crust salt skimmed from the surface of seawater pans using wooden râteaux. Preserves raw ocean minerals.</p>
+              <div class="flavor-pills">
+                <span class="pill">Pyramid Crystal Shape</span>
+                <span class="pill">Magnesium Rich</span>
+                <span class="pill">Crisp Brine Kick</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Ingredient 4: Bourbon Vanilla -->
+          <div class="ingredient-card glass-card">
+            <div class="card-img-wrap card-img-vanilla">
+              <div class="card-graphic-bg bg-amber">
+                <span class="graphic-emoji">🌸</span>
+              </div>
+              <div class="card-accent-badge">Cured 90 Days</div>
+            </div>
+            <div class="card-body">
+              <span class="ing-origin">SAVA REGION, MADAGASCAR</span>
+              <h3 class="ing-name">Wild Bourbon Vanilla</h3>
+              <p class="ing-desc">Sun-cured whole black vanilla beans packed with caviar seeds. Infused cold into organic cane sugar for 3 weeks.</p>
+              <div class="flavor-pills">
+                <span class="pill">Warm Woody Oak</span>
+                <span class="pill">Natural Vanillin</span>
+                <span class="pill">Heirloom Pollination</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==========================================================================
+         SECTION 3: THE WILD HARVEST COLLECTION (Interactive Flavor Carousel)
+         ========================================================================== -->
+    <section id="collection" class="section-collection">
+      <div class="container-wild">
+        
+        <div class="collection-top-bar">
+          <div>
+            <div class="eyebrow-pill">FOUR SIGNATURE CREATIONS</div>
+            <h2 class="section-title">The Wild Harvest Collection</h2>
+          </div>
+          <div class="collection-hint">
+            <span>Select a cookie to inspect its flavor profile</span>
+          </div>
+        </div>
+
+        <div class="collection-layout">
+          
+          <!-- Flavor Selection Buttons -->
+          <div class="flavor-selector-column">
+            
+            <button type="button" class="flavor-card-btn active" data-flavor="classic">
+              <div class="flavor-number">01</div>
+              <div class="flavor-info">
+                <h4 class="flavor-name">The Peak Classic</h4>
+                <p class="flavor-tagline">70% Cacao Chunks & Fleur de Sel</p>
+              </div>
+              <span class="flavor-arrow">→</span>
+            </button>
+
+            <button type="button" class="flavor-card-btn" data-flavor="hazelnut">
+              <div class="flavor-number">02</div>
+              <div class="flavor-info">
+                <h4 class="flavor-name">Smoked Hazelnut Gold</h4>
+                <p class="flavor-tagline">Piedmont Hazelnuts & Brown Butter</p>
+              </div>
+              <span class="flavor-arrow">→</span>
+            </button>
+
+            <button type="button" class="flavor-card-btn" data-flavor="ember">
+              <div class="flavor-number">03</div>
+              <div class="flavor-info">
+                <h4 class="flavor-name">Double Cacao Ember</h4>
+                <p class="flavor-tagline">85% Obsidian Cacao & Espresso Dust</p>
+              </div>
+              <span class="flavor-arrow">→</span>
+            </button>
+
+            <button type="button" class="flavor-card-btn" data-flavor="pistachio">
+              <div class="flavor-number">04</div>
+              <div class="flavor-info">
+                <h4 class="flavor-name">Pistachio Cloud</h4>
+                <p class="flavor-tagline">Bronte Pistachios & Wild Orange Zest</p>
+              </div>
+              <span class="flavor-arrow">→</span>
+            </button>
+
+          </div>
+
+          <!-- Interactive Flavor Display Stage -->
+          <div class="flavor-stage-column">
+            <div class="flavor-stage-card glass-card">
+              
+              <div class="stage-header">
+                <div class="stage-tag" id="stage-flavor-tag">SIGNATURE FLAGSHIP</div>
+                <div class="stage-price">$24 / 6-Pack</div>
+              </div>
+
+              <div class="stage-cookie-preview">
+                <div class="preview-glow-halo"></div>
+                <img id="stage-cookie-img" src="assets/images/cookie_texture.jpg" alt="Selected Cookie" class="stage-cookie-visual">
+              </div>
+
+              <div class="stage-body">
+                <h3 id="stage-flavor-title" class="stage-title">The Peak Classic</h3>
+                <p id="stage-flavor-desc" class="stage-description">
+                  Our timeless recipe. Crisp caramelized edges yielding to a tender, molten heart of 70% Ecuadorian chocolate chunks and crunchy bursts of sea salt.
+                </p>
+
+                <!-- Flavor Sensory Meters -->
+                <div class="sensory-meters">
+                  <div class="meter-item">
+                    <span class="meter-label">Edge Crispness</span>
+                    <div class="meter-bar"><div id="meter-crisp" class="meter-fill" style="width: 90%;"></div></div>
+                  </div>
+                  <div class="meter-item">
+                    <span class="meter-label">Core Gooeyness</span>
+                    <div class="meter-bar"><div id="meter-gooey" class="meter-fill" style="width: 95%;"></div></div>
+                  </div>
+                  <div class="meter-item">
+                    <span class="meter-label">Dark Bitterness</span>
+                    <div class="meter-bar"><div id="meter-bitter" class="meter-fill" style="width: 65%;"></div></div>
+                  </div>
+                </div>
+
+                <div class="stage-actions">
+                  <button type="button" id="btn-add-flavor-to-cart" class="btn-wild-primary w-full">
+                    <span>Add 6-Pack to Cart ($24)</span>
+                    <span class="btn-arrow">+</span>
+                  </button>
+                </div>
+
+              </div>
+
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==========================================================================
+         SECTION 4: BESPOKE TASTING BOXES (Interactive Box Customizer)
+         ========================================================================== -->
+    <section id="boxes" class="section-boxes">
+      <div class="container-wild">
+        
+        <div class="section-header text-center">
+          <div class="eyebrow-pill">FRESH FROM THE HEARTH</div>
+          <h2 class="section-title">Curate Your Tasting Box</h2>
+          <p class="section-subtitle">
+            Every order is baked at 5:00 AM on the day of dispatch. Shipped in airtight, 100% biodegradable parchment tins.
+          </p>
+        </div>
+
+        <div class="boxes-grid">
+          
+          <!-- Box 1: The Explorer -->
+          <div class="box-card glass-card">
+            <div class="box-badge">STARTER</div>
+            <h3 class="box-name">The Explorer Box</h3>
+            <div class="box-count">6 Artisanal Cookies</div>
+            <div class="box-price">$24</div>
+            <p class="box-desc">Perfect for an afternoon indulgence or tea pairing. Includes 3 Peak Classic and 3 Smoked Hazelnut Gold.</p>
+            <ul class="box-perks">
+              <li>✓ Baked morning of shipment</li>
+              <li>✓ Individual compostable wraps</li>
+              <li>✓ Tasting card included</li>
+            </ul>
+            <button type="button" class="btn-wild-secondary w-full btn-box-order" data-box="The Explorer Box (6-Pack)" data-price="24">
+              <span>Add to Cart — $24</span>
+            </button>
+          </div>
+
+          <!-- Box 2: The Summit (Featured) -->
+          <div class="box-card glass-card is-featured">
+            <div class="box-badge popular">MOST POPULAR</div>
+            <h3 class="box-name">The Summit Dozen</h3>
+            <div class="box-count">12 Artisanal Cookies</div>
+            <div class="box-price">$42 <span class="box-orig-price">$48</span></div>
+            <p class="box-desc">The complete quartet. 3 cookies of each signature flavor to share with companions around the fire or dinner table.</p>
+            <ul class="box-perks">
+              <li>✓ All 4 signature flavors (3 each)</li>
+              <li>✓ Free 2-Day Express Shipping</li>
+              <li>✓ Custom handwritten gift note option</li>
+            </ul>
+            <button type="button" class="btn-wild-primary w-full btn-box-order btn-glow" data-box="The Summit Dozen (12-Pack)" data-price="42">
+              <span>Add to Cart — $42</span>
+              <span class="btn-arrow">→</span>
+            </button>
+          </div>
+
+          <!-- Box 3: Mountain Reserve -->
+          <div class="box-card glass-card">
+            <div class="box-badge">COLLECTOR</div>
+            <h3 class="box-name">Mountain Reserve Tin</h3>
+            <div class="box-count">18 Cookies + Keepsake Tin</div>
+            <div class="box-price">$58</div>
+            <p class="box-desc">Presented in an embossed brass and matte forest green collectible tin. Designed for luxury gifting and celebrations.</p>
+            <ul class="box-perks">
+              <li>✓ 18 cookies + Brass Keepsake Tin</li>
+              <li>✓ Priority Hearth Oven baking slot</li>
+              <li>✓ Free Express Cold-Pack Delivery</li>
+            </ul>
+            <button type="button" class="btn-wild-secondary w-full btn-box-order" data-box="Mountain Reserve Tin (18-Pack)" data-price="58">
+              <span>Add to Cart — $58</span>
+            </button>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ==========================================================================
+         SECTION 5: THE WILDCRUMB GUARANTEE
+         ========================================================================== -->
+    <section class="section-guarantee">
+      <div class="container-wild">
+        <div class="guarantee-capsule glass-card">
+          <div class="guarantee-icon">🏔️</div>
+          <div class="guarantee-text">
+            <h3 class="guarantee-title">The WildCrumb Peak Promise</h3>
+            <p class="guarantee-desc">
+              If your cookies don't arrive with crisp golden edges, molten chocolate pools, and oven-fresh aroma, we'll dispatch a fresh batch immediately on the house. No questions asked.
+            </p>
+          </div>
+          <div class="guarantee-seal">
+            <span class="seal-badge">100%<br>HAPPINESS</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==========================================================================
+       SLIDE-OUT GLASS CART DRAWER
+       ========================================================================== -->
+  <aside id="cart-drawer" class="cart-drawer" aria-hidden="true">
+    <div class="cart-backdrop" id="cart-backdrop"></div>
+    <div class="cart-panel glass-card is-strong">
+      
+      <div class="cart-header">
+        <div class="cart-title-row">
+          <h3 class="cart-title">Your Fresh Hearth Batch</h3>
+          <button type="button" id="btn-close-cart" class="btn-close-drawer" aria-label="Close Cart">✕</button>
+        </div>
+        <div class="shipping-progress-bar">
+          <div class="shipping-text" id="shipping-threshold-text">Add $18 more for Free Express Shipping</div>
+          <div class="shipping-track">
+            <div id="shipping-fill" class="shipping-fill" style="width: 50%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="cart-body" id="cart-items-list">
+        <!-- Injected via JavaScript -->
+        <div class="cart-empty-state">
+          <span class="empty-icon">🍪</span>
+          <p class="empty-msg">Your cookie box is empty.</p>
+          <button type="button" class="btn-wild-secondary btn-shop-now">Browse Fresh Cookies</button>
+        </div>
+      </div>
+
+      <div class="cart-footer">
+        <div class="promo-code-row">
+          <input type="text" id="input-promo" class="input-promo" placeholder="Promo code (try 'SKY')" aria-label="Discount code">
+          <button type="button" id="btn-apply-promo" class="btn-apply-code">Apply</button>
+        </div>
+
+        <div class="summary-line">
+          <span class="sum-label">Subtotal</span>
+          <span class="sum-val" id="cart-subtotal">$0.00</span>
+        </div>
+        <div class="summary-line">
+          <span class="sum-label">Express Delivery</span>
+          <span class="sum-val" id="cart-shipping">$0.00</span>
+        </div>
+        <div class="summary-line total-line">
+          <span class="sum-label">Total</span>
+          <span class="sum-val" id="cart-total">$0.00</span>
+        </div>
+
+        <button type="button" id="btn-checkout" class="btn-wild-primary w-full btn-glow btn-checkout">
+          <span>Proceed to Secure Checkout</span>
+          <span class="btn-arrow">→</span>
+        </button>
+
+        <p class="cart-lock-note">🔒 Encrypted 256-Bit Freshness Checkout</p>
+      </div>
+
+    </div>
+  </aside>
+
+  <!-- ==========================================================================
+       TOAST NOTIFICATION ELEMENT
+       ========================================================================== -->
+  <div id="toast-notify" class="toast-notify glass-card" aria-live="polite">
+    <span class="toast-icon">✓</span>
+    <span id="toast-text" class="toast-text">Item added to box!</span>
+  </div>
+
+  <!-- ==========================================================================
+       ECO-LUXE FOOTER
+       ========================================================================== -->
+  <footer class="wild-footer">
+    <div class="container-wild">
+      
+      <div class="footer-top-grid">
+        <div class="footer-brand-col">
+          <div class="brand-logo footer-logo">
+            <span class="logo-mark">W</span>
+            <span class="logo-name">WildCrumb</span>
+          </div>
+          <p class="footer-about">
+            High-altitude organic baking crafted with single-origin Ecuadorian cacao, grass-fed alpine butter, and French sea salt. Elevating food e-commerce into a sensory 3D art form.
+          </p>
+          <div class="footer-social-row">
+            <a href="#" class="social-icon" aria-label="Instagram">IG</a>
+            <a href="#" class="social-icon" aria-label="TikTok">TT</a>
+            <a href="#" class="social-icon" aria-label="Twitter">X</a>
+            <a href="#" class="social-icon" aria-label="YouTube">YT</a>
+          </div>
+        </div>
+
+        <div class="footer-links-col">
+          <h5 class="col-title">Artisanal Menu</h5>
+          <ul class="footer-nav">
+            <li><a href="#collection">The Peak Classic</a></li>
+            <li><a href="#collection">Smoked Hazelnut Gold</a></li>
+            <li><a href="#collection">Double Cacao Ember</a></li>
+            <li><a href="#collection">Pistachio Cloud</a></li>
+            <li><a href="#boxes">Gift Tins & Boxes</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-links-col">
+          <h5 class="col-title">Our Heritage</h5>
+          <ul class="footer-nav">
+            <li><a href="#ingredients">Regenerative Farming</a></li>
+            <li><a href="#ingredients">Single-Origin Cacao</a></li>
+            <li><a href="#ingredients">Alpine Butterfat Science</a></li>
+            <li><a href="#">Compostable Packaging</a></li>
+            <li><a href="#">Press & Awards</a></li>
+          </ul>
+        </div>
+
+        <div class="footer-newsletter-col">
+          <h5 class="col-title">The Hearth Dispatch</h5>
+          <p class="news-desc">Receive secret seasonal batch alerts and exclusive cookie drops before they sell out.</p>
+          <form id="newsletter-form" class="newsletter-form">
+            <input type="email" id="news-email" class="news-input" placeholder="Your email address" required aria-label="Email Address">
+            <button type="submit" class="btn-news-submit">→</button>
+          </form>
+          <span id="news-status" class="news-status"></span>
+        </div>
+      </div>
+
+      <div class="footer-bottom-bar">
+        <p class="footer-copy">© 2026 WildCrumb Bakery Co. Concept by Kris Anfalova & Viktor Oddy. All rights reserved.</p>
+        <div class="footer-badges">
+          <span class="eco-badge">🌱 100% Plastic-Free</span>
+          <span class="eco-badge">♻️ Biodegradable Tin</span>
+          <span class="eco-badge">⚡ Solar Hearth Powered</span>
+        </div>
+      </div>
+
+    </div>
+  </footer>
+
+  <!-- Scripts: Local Three.js, fflate, GLTFLoader, FBXLoader, and Main Application Engine -->
+  <script src="assets/js/three.min.js"></script>
+  <script src="assets/js/fflate.min.js"></script>
+  <script src="assets/js/GLTFLoader.js"></script>
+  <script src="assets/js/FBXLoader.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

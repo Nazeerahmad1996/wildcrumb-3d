@@ -1,0 +1,14 @@
+.DS_Store
+node_modules/
+dist/
+build/
+.next/
+.cache/
+.env
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key
+*.log
+.vrayThumbs/
