@@ -3,7 +3,7 @@
  * Interactive 3D Food E-Commerce Engine
  * 
  * 1. Three.js 3D Cookie Engine (FBX Model + PBR Textures)
- * 2. Smooth Lerp-Based Scroll Animation (No Lag)
+ * 2. Native Scroll Mapping with One Scheduled Scene Update per Frame
  * 3. Global Fixed Viewport (Cookie visible across all sections)
  * 4. Mouse Parallax Tilt
  * 5. Interactive Flavor Switcher with Live 3D Material Morphing
@@ -175,10 +175,10 @@ document.addEventListener('DOMContentLoaded', () => {
   let cookieModel = null;
   let cookieMaterial = null;
 
-  // Smooth scroll state — lerped for butter-smooth animation
-  let scrollTarget = 0;
-  let scrollCurrent = 0;
-  const scrollLerpSpeed = 0.07; // Lower = smoother, higher = snappier
+  const motion = window.WildcrumbMotion;
+  const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+  let scrollCurrent = window.scrollY;
 
   // Mouse parallax state (gentle tilt only — no 360 dragging)
   let mouse = { x: 0, y: 0, targetX: 0, targetY: 0 };
@@ -191,11 +191,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const hotspotButter = document.getElementById('hotspot-butter');
   const hotspotSalt = document.getElementById('hotspot-salt');
 
-  // Hotspot 3D Local Anchor Coordinates on Cookie
-  const anchorCacao = new THREE.Vector3(-1.8, 1.2, 0.6);
-  const anchorButter = new THREE.Vector3(2.0, -0.8, 0.6);
-  const anchorSalt = new THREE.Vector3(-0.4, -1.6, 0.6);
-
   // Scene element references for scrollytelling
   const scene1Text = document.getElementById('scene-1-text');
   const scene2Text = document.getElementById('scene-2-text');
@@ -205,6 +200,53 @@ document.addEventListener('DOMContentLoaded', () => {
   const heroHint = document.getElementById('hero-hint');
   const scrollyTrack = document.getElementById('hero-scrolly-track');
   const scatterChars = document.querySelectorAll('.scatter-char');
+  const differenceText = document.getElementById('difference-text');
+  const follower = document.getElementById('cursor-follower');
+  const preloader = document.getElementById('scene-preloader');
+  const loadingLabel = document.getElementById('scene-loading-label');
+  const loadingProgress = document.getElementById('scene-loading-progress');
+  const loadingCount = document.getElementById('scene-loading-count');
+  const retryButton = document.getElementById('scene-loading-retry');
+  const content = [...document.querySelectorAll('main, header, footer, #hero-3d-viewport')];
+  content.forEach(element => { element.inert = true; });
+  retryButton?.addEventListener('click', () => window.location.reload());
+
+  let prepared = 0;
+  const preparedTotal = document.images.length + 4;
+  if (loadingProgress) loadingProgress.max = preparedTotal;
+  function assetPrepared() {
+    prepared += 1;
+    if (loadingProgress) loadingProgress.value = prepared;
+    if (loadingCount) loadingCount.textContent = `${prepared} / ${preparedTotal} assets`;
+  }
+  function loadingFailed(error) {
+    console.error('Scene preparation failed:', error);
+    if (loadingLabel) loadingLabel.textContent = 'The scene could not load. Please try again.';
+    if (retryButton) retryButton.hidden = false;
+  }
+  function enterPage() {
+    document.body.classList.remove('is-preparing');
+    content.forEach(element => { element.inert = false; });
+    if (preloader) preloader.hidden = true;
+  }
+  function enterStaticScene() {
+    const fallback = document.getElementById('stage-cookie-img')?.cloneNode();
+    if (fallback && viewport) {
+      fallback.removeAttribute('id');
+      fallback.className = 'cookie-static-fallback';
+      fallback.alt = '';
+      viewport.prepend(fallback);
+      if (canvas) canvas.hidden = true;
+    }
+    pageImagesReady.then(enterPage).catch(loadingFailed);
+  }
+
+  // Decode the four used page images now, including the below-fold cacao image.
+  // The originals remain unchanged and scrolling never starts an asset download.
+  const pageImagesReady = Promise.all([...document.images].map(image => {
+    image.loading = 'eager';
+    return image.decode().then(assetPrepared);
+  }));
 
   // Scatter trajectory physics parameters for each individual letter
   const charScatterConfig = [
@@ -223,14 +265,50 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (canvas && window.THREE) {
     const THREE = window.THREE;
+    const anchorCacao = new THREE.Vector3(-1.8, 1.2, 0.6);
+    const anchorButter = new THREE.Vector3(2.0, -0.8, 0.6);
+    const anchorSalt = new THREE.Vector3(-0.4, -1.6, 0.6);
+    let sceneReady = false;
+    let sceneTime = 0;
+    let lastSceneProgress = -1;
+    let lastHotspotVisibility = null;
+    let cursorPosition = null;
+    const dimensions = { width: window.innerWidth, height: window.innerHeight, heroEnd: 1, pageRange: 1 };
+    const hotspotWorld = new THREE.Vector3();
+    const hotspots = [hotspotCacao, hotspotButter, hotspotSalt].filter(Boolean);
+    hotspots.forEach(element => {
+      element.style.left = element.style.top = '0';
+      element.style.right = element.style.bottom = 'auto';
+    });
+    let loop;
+
+    // Geometry reads are separated from the drawing loop and occur only after layout changes.
+    function measure() {
+      dimensions.width = window.innerWidth;
+      dimensions.height = window.innerHeight;
+      dimensions.heroEnd = Math.max(1, (scrollyTrack?.offsetHeight || dimensions.height * 2.7) - dimensions.height);
+      dimensions.pageRange = Math.max(1, document.body.scrollHeight - dimensions.height);
+      loop.request();
+    }
 
     // Renderer
-    renderer = new THREE.WebGLRenderer({
-      canvas: canvas,
-      antialias: true,
-      alpha: true,
-      powerPreference: 'high-performance'
+    try {
+      renderer = new THREE.WebGLRenderer({
+        canvas: canvas,
+        antialias: true,
+        alpha: true,
+        powerPreference: 'high-performance'
+      });
+    } catch (error) {
+      console.warn('WebGL is unavailable; using the original static cookie image.', error);
+    }
+    if (renderer) {
+    loop = motion.createDemandLoop({
+      requestFrame: requestAnimationFrame,
+      cancelFrame: cancelAnimationFrame,
+      onFrame: render3D
     });
+    measure();
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.setSize(window.innerWidth, window.innerHeight);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -275,17 +353,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // PBR Textures Setup for Cookie_V1_001.glb
     const textureLoader = new THREE.TextureLoader();
-
-    const baseColorTex = textureLoader.load('assets/images/cookie_chocolota_diffuse.png', () => {
-      if (renderer && scene && camera) renderer.render(scene, camera);
-    });
+    const texturesReady = [];
+    function prepareTexture(url) {
+      let texture;
+      texturesReady.push(new Promise((resolve, reject) => {
+        texture = textureLoader.load(url, () => { assetPrepared(); resolve(texture); }, undefined, reject);
+      }));
+      return texture;
+    }
+    const baseColorTex = prepareTexture('assets/images/cookie_chocolota_diffuse.png');
     baseColorTex.colorSpace = THREE.SRGBColorSpace;
     baseColorTex.flipY = false;
 
-    const normalTex = textureLoader.load('assets/images/cookie_chocolota_normal.png');
+    const normalTex = prepareTexture('assets/images/cookie_chocolota_normal.png');
     normalTex.flipY = false;
 
-    const roughnessTex = textureLoader.load('assets/images/cookie_chocolota_bump.png');
+    const roughnessTex = prepareTexture('assets/images/cookie_chocolota_bump.png');
     roughnessTex.flipY = false;
 
     cookieMaterial = new THREE.MeshStandardMaterial({
@@ -299,6 +382,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // ── Load Cookie_V1_001.glb via GLTFLoader ──
+    let resolveModel;
+    let rejectModel;
+    const modelReady = new Promise((resolve, reject) => { resolveModel = resolve; rejectModel = reject; });
     if (THREE.GLTFLoader) {
       const gltfLoader = new THREE.GLTFLoader();
       gltfLoader.load(
@@ -336,14 +422,10 @@ document.addEventListener('DOMContentLoaded', () => {
           cookieModel = model;
           cookieGroup.add(model);
 
-          renderer.render(scene, camera);
-          console.log('✅ Cookie_V1_001.glb loaded successfully with PBR textures');
+          assetPrepared();
+          resolveModel();
         },
-        (progress) => {
-          if (progress.total > 0) {
-            console.log(`Loading 3D cookie: ${Math.round((progress.loaded / progress.total) * 100)}%`);
-          }
-        },
+        undefined,
         (error) => {
           console.error('GLTF load failed, trying FBX fallback:', error);
           loadFBXFallback();
@@ -373,52 +455,69 @@ document.addEventListener('DOMContentLoaded', () => {
             });
             cookieModel = fbx;
             cookieGroup.add(fbx);
+            assetPrepared();
+            resolveModel();
           },
           undefined,
-          (err) => console.warn('Fallback FBX failed:', err)
+          rejectModel
         );
-      }
+      } else rejectModel(new Error('No model loader is available'));
     }
+
+    Promise.all([pageImagesReady, Promise.all(texturesReady), modelReady, document.fonts.ready])
+      .then(async () => {
+        if (loadingLabel) loadingLabel.textContent = 'Finishing the first taste';
+        // Compile and upload the original textures before the first scroll interaction.
+        if (typeof renderer.compileAsync === 'function') await renderer.compileAsync(scene, camera);
+        else renderer.compile(scene, camera);
+        sceneReady = true;
+        measure();
+        render3D(performance.now(), 0);
+        viewport.dataset.sceneReady = 'true';
+        enterPage();
+      }).catch(loadingFailed);
 
     // Window Resize Handler
     window.addEventListener('resize', () => {
+      measure();
       camera.aspect = window.innerWidth / window.innerHeight;
       camera.updateProjectionMatrix();
-      renderer.setSize(window.innerWidth, window.innerHeight);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      renderer.setSize(dimensions.width, dimensions.height);
+      lastSceneProgress = -1;
+      loop.request();
     });
+    const geometryObserver = new ResizeObserver(measure);
+    geometryObserver.observe(document.body);
+    if (scrollyTrack) geometryObserver.observe(scrollyTrack);
 
     // Mouse Parallax Listener (Smooth gyro tilt only — no 360 dragging)
     window.addEventListener('mousemove', (e) => {
-      mouse.targetX = (e.clientX / window.innerWidth - 0.5) * 2;
-      mouse.targetY = (e.clientY / window.innerHeight - 0.5) * 2;
-
-      // Follower aura
-      const follower = document.getElementById('cursor-follower');
-      if (follower) {
-        follower.style.transform = `translate(${e.clientX}px, ${e.clientY}px) translate(-50%, -50%)`;
-      }
-    });
+      if (!finePointer.matches || reducedMotion.matches) return;
+      mouse.targetX = (e.clientX / dimensions.width - 0.5) * 2;
+      mouse.targetY = (e.clientY / dimensions.height - 0.5) * 2;
+      cursorPosition = { x: e.clientX, y: e.clientY };
+      loop.request();
+    }, { passive: true });
 
     // Smooth scroll target capture (passive for 60/120fps performance)
     window.addEventListener('scroll', () => {
-      scrollTarget = window.scrollY;
+      loop.request();
     }, { passive: true });
+    document.addEventListener('visibilitychange', () => loop.setActive(!document.hidden));
+    reducedMotion.addEventListener('change', () => {
+      mouse.targetX = mouse.targetY = mouse.x = mouse.y = 0;
+      lastSceneProgress = -1;
+      loop.request();
+    });
 
     // 3D to 2D Screen Coordinate Projection for Hotspots
     function updateHotspotPosition(hotspotEl, anchorVec3, progress) {
       if (!hotspotEl || !cookieGroup) return;
 
-      // Fade out hotspots as user scrolls past hero
-      if (progress > 0.2) {
-        hotspotEl.style.opacity = '0';
-        hotspotEl.style.pointerEvents = 'none';
-        return;
-      }
-
-      const worldPos = anchorVec3.clone();
-      cookieGroup.localToWorld(worldPos);
-
-      const projected = worldPos.clone().project(camera);
+      const projected = hotspotWorld.copy(anchorVec3);
+      cookieGroup.localToWorld(projected);
+      projected.project(camera);
 
       if (projected.z > 1) {
         hotspotEl.style.opacity = '0';
@@ -429,11 +528,9 @@ document.addEventListener('DOMContentLoaded', () => {
       hotspotEl.style.opacity = `${Math.max(0, 1 - progress * 5)}`;
       hotspotEl.style.pointerEvents = progress < 0.12 ? 'auto' : 'none';
 
-      const screenX = ((projected.x + 1) / 2) * 100;
-      const screenY = ((-projected.y + 1) / 2) * 100;
-
-      hotspotEl.style.left = `${screenX}%`;
-      hotspotEl.style.top = `${screenY}%`;
+      const screenX = ((projected.x + 1) / 2) * dimensions.width;
+      const screenY = ((-projected.y + 1) / 2) * dimensions.height;
+      hotspotEl.style.transform = `translate3d(${screenX}px, ${screenY}px, 0) translate(-50%, -50%)`;
     }
 
     // Scrollytelling Scene Driver (Letters Scattering & Backdrop Morph)
@@ -473,7 +570,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       // 3. Scene 2 Typography: "The Difference" — rises from below into center
-      const diffText = document.getElementById('difference-text');
+      const diffText = differenceText;
       if (diffText) {
         if (progress < 0.32) {
           diffText.style.opacity = '0';
@@ -501,39 +598,34 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // Animation Render Loop — butter-smooth with lerped scroll
-    const clock = new THREE.Clock();
-
-    function render3D() {
-      requestAnimationFrame(render3D);
-      const time = clock.getElapsedTime();
-
-      // ── Smooth scroll interpolation (zero lag) ──
-      scrollCurrent += (scrollTarget - scrollCurrent) * scrollLerpSpeed;
-
-      // Calculate scroll progress relative to the hero track height
-      const trackHeight = scrollyTrack ? scrollyTrack.offsetHeight : window.innerHeight * 2.7;
-      const winH = window.innerHeight;
-      const scrollProgress = Math.min(Math.max(scrollCurrent / (trackHeight - winH), 0), 1);
-
-      // Total page progress for cookie positioning across all content sections
-      const pageHeight = document.body.scrollHeight - winH;
-      const pageProgress = pageHeight > 0 ? Math.min(scrollCurrent / pageHeight, 1) : 0;
-
-      // ── Spring physics lerp for mouse parallax tilt ──
-      mouse.x += (mouse.targetX - mouse.x) * 0.06;
-      mouse.y += (mouse.targetY - mouse.y) * 0.06;
+    function render3D(timestamp, elapsedMs) {
+      if (!sceneReady || document.hidden) return false;
+      // Native scroll already follows touch/wheel movement. A second lerp delayed
+      // every scene update and continued expensive rendering after scrolling stopped.
+      scrollCurrent = window.scrollY;
+      const scrollProgress = motion.progress(scrollCurrent, dimensions.heroEnd);
+      const pageHeight = dimensions.pageRange;
+      const parallax = !reducedMotion.matches && finePointer.matches;
+      mouse.x = parallax ? motion.damp(mouse.x, mouse.targetX, elapsedMs) : 0;
+      mouse.y = parallax ? motion.damp(mouse.y, mouse.targetY, elapsedMs) : 0;
+      const settling = parallax && (mouse.x !== mouse.targetX || mouse.y !== mouse.targetY);
+      // Keep the subtle float while interacting; hold the last position at rest.
+      if (!reducedMotion.matches) sceneTime += elapsedMs / 1000;
+      const time = sceneTime;
+      if (cursorPosition && follower) {
+        follower.style.transform = `translate3d(${cursorPosition.x}px, ${cursorPosition.y}px, 0) translate(-50%, -50%)`;
+        cursorPosition = null;
+      }
 
       const tiltX = baseRotX - mouse.y * 0.16;
       const tiltY = baseRotY + mouse.x * 0.22;
       const tiltZ = mouse.x * 0.04;
 
       // ── Cookie transform — scroll-driven Y-axis spin & multi-section positioning ──
-      const gentleFloat = Math.sin(time * 1.3) * 0.12;
-      const gentleSway = Math.cos(time * 0.9) * 0.03;
+      const gentleFloat = reducedMotion.matches ? 0 : Math.sin(time * 1.3) * 0.12;
 
       // ── Continuous smooth scroll rotation & glide curve (Zero jerk, zero flip) ──
-      const heroEnd = trackHeight - winH;
+      const heroEnd = dimensions.heroEnd;
       let cookieX = 0;
       let cookieY = gentleFloat;
       let cookieZ = 0;
@@ -541,7 +633,7 @@ document.addEventListener('DOMContentLoaded', () => {
       let scrollRotY = 0;
       let scrollRotZ = 0;
 
-      const targetX = window.innerWidth > 1024 ? 4.8 : (window.innerWidth > 640 ? 2.5 : 0);
+      const targetX = dimensions.width > 1024 ? 4.8 : (dimensions.width > 640 ? 2.5 : 0);
 
       if (scrollCurrent <= heroEnd) {
         // INSIDE HERO STAGE:
@@ -567,7 +659,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const contentProgress = Math.min(Math.max(extraScroll / restHeight, 0), 1);
 
         scrollRotY = Math.PI + contentProgress * (Math.PI * 1.2);
-        scrollRotZ = 0.05;
+        // Blend away from zero at the hero boundary, avoiding the previous .05-radian snap.
+        scrollRotZ = Math.min(1, contentProgress * 12) * 0.05;
 
         cookieX = targetX;
         cookieY = gentleFloat - 0.6;
@@ -583,18 +676,35 @@ document.addEventListener('DOMContentLoaded', () => {
       );
       cookieGroup.scale.setScalar(cookieScale);
 
-      // ── Drive scrollytelling elements ──
-      updateScrollytelling(scrollProgress);
+      if (reducedMotion.matches) cookieGroup.rotation.set(baseRotX, baseRotY, baseRotZ);
+      if (scrollProgress !== lastSceneProgress) {
+        updateScrollytelling(scrollProgress);
+        lastSceneProgress = scrollProgress;
+      }
 
-      // ── Update projected 2D hotspot pins ──
-      updateHotspotPosition(hotspotCacao, anchorCacao, scrollProgress);
-      updateHotspotPosition(hotspotButter, anchorButter, scrollProgress);
-      updateHotspotPosition(hotspotSalt, anchorSalt, scrollProgress);
+      const hotspotsVisible = scrollProgress <= 0.2;
+      if (hotspotsVisible !== lastHotspotVisibility) {
+        document.getElementById('hotspots-container').style.visibility = hotspotsVisible ? 'visible' : 'hidden';
+        lastHotspotVisibility = hotspotsVisible;
+      }
+      if (hotspotsVisible) {
+        // Projection must use this frame's matrices rather than the previous draw.
+        cookieGroup.updateMatrixWorld(true);
+        camera.updateMatrixWorld(true);
+        updateHotspotPosition(hotspotCacao, anchorCacao, scrollProgress);
+        updateHotspotPosition(hotspotButter, anchorButter, scrollProgress);
+        updateHotspotPosition(hotspotSalt, anchorSalt, scrollProgress);
+      }
 
       renderer.render(scene, camera);
+      canvas.dataset.scroll = String(scrollCurrent);
+      return settling;
     }
 
-    render3D();
+    loop.request();
+    } else enterStaticScene();
+  } else {
+    enterStaticScene();
   }
 
   /* ==========================================================================

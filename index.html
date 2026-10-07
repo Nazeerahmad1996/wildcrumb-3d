@@ -17,7 +17,17 @@
 
   <link rel="stylesheet" href="style.css">
 </head>
-<body class="theme-wildcrumb">
+<body class="theme-wildcrumb is-preparing">
+
+  <noscript><style>body.is-preparing { overflow: auto; } .scene-preloader { display: none; }</style></noscript>
+
+  <div class="scene-preloader" id="scene-preloader" role="status" aria-live="polite">
+    <span class="scene-preloader-mark">WildCrumb</span>
+    <p id="scene-loading-label">Preparing your first taste</p>
+    <progress id="scene-loading-progress" max="8" value="0" aria-label="Preparing images and 3D textures"></progress>
+    <span id="scene-loading-count">0 / 8 assets</span>
+    <button type="button" id="scene-loading-retry" hidden>Try again</button>
+  </div>
 
   <!-- ========================================================================
        FIXED 3D COOKIE VIEWPORT — Visible Across ALL Sections as Background
@@ -265,7 +275,7 @@
           <!-- Ingredient 1: Dark Cacao -->
           <div class="ingredient-card glass-card">
             <div class="card-img-wrap">
-              <img src="assets/images/ingredient_cacao.jpg" alt="Single-Origin Ecuadorian Cacao" class="card-img" loading="lazy">
+              <img src="assets/images/ingredient_cacao.jpg" alt="Single-Origin Ecuadorian Cacao" class="card-img" loading="eager" decoding="async">
               <div class="card-accent-badge">70% Cacao</div>
             </div>
             <div class="card-body">
@@ -692,6 +702,7 @@
   <script src="assets/js/fflate.min.js"></script>
   <script src="assets/js/GLTFLoader.js"></script>
   <script src="assets/js/FBXLoader.js"></script>
+  <script src="motion.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

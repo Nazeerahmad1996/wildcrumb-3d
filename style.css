@@ -73,6 +73,31 @@ body {
   min-height: 100vh;
 }
 
+body.is-preparing { overflow: hidden; }
+
+.scene-preloader {
+  position: fixed;
+  inset: 0;
+  z-index: 5000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  background: var(--wild-dark);
+  color: var(--wild-cream);
+  transition: opacity 240ms ease;
+}
+
+.scene-preloader[hidden] { display: none; }
+.scene-preloader-mark { font: 800 clamp(2.8rem, 8vw, 5rem) var(--font-heading); letter-spacing: -.05em; }
+.scene-preloader p { color: var(--text-muted); font-size: .9rem; }
+.scene-preloader progress { width: 180px; height: 3px; accent-color: var(--wild-amber); }
+.scene-preloader progress::-webkit-progress-bar { background: var(--wild-cacao-soft); }
+.scene-preloader progress::-webkit-progress-value { background: var(--wild-amber); }
+#scene-loading-count { color: var(--text-muted); font-size: .7rem; letter-spacing: .1em; text-transform: uppercase; }
+#scene-loading-retry { padding: 12px 24px; border: 1px solid var(--wild-amber); border-radius: var(--radius-full); }
+
 img, svg {
   display: block;
   max-width: 100%;
@@ -486,7 +511,6 @@ button {
   inset: 0;
   width: 100%;
   height: 100%;
-  transition: opacity 0.1s ease-out;
   will-change: opacity, transform;
 }
 
@@ -640,6 +664,8 @@ button {
   pointer-events: none; /* Mouse parallax is driven smoothly by window events */
 }
 
+.cookie-static-fallback { width: min(65vw, 550px); height: auto; border-radius: 50%; }
+
 /* Glassmorphic Hotspots */
 .cookie-hotspots-container {
   position: absolute;
@@ -653,6 +679,7 @@ button {
   position: absolute;
   pointer-events: auto;
   transform: translate(-50%, -50%);
+  will-change: transform;
 }
 
 .hotspot-beacon {
@@ -1906,4 +1933,14 @@ button {
   .guarantee-seal {
     margin: 0 auto;
   }
+}
+
+@media (pointer: coarse) {
+  .cursor-follower { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .beacon-pulse, .status-pulse-green, .btn-primary-glow::before { animation: none; }
+  .scene-preloader { transition: none; }
 }
